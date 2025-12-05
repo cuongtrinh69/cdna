@@ -1,0 +1,119 @@
+#!/bin/sh
+
+ROOT=/home/container
+OS_DIR="$ROOT/os"
+PROOT_BIN="$ROOT/usr/local/bin/proot"
+
+mkdir -p "$OS_DIR"
+
+clear
+echo "
++--------------------------------------+
+|        SELECT YOUR LINUX OS          |
++--------------------------------------+
+| 1. Alpine Linux (siêu nhẹ, bảo mật)  |
+| 2. Debian Mini (ổn định nhất)        |
+| 3. Arch Linux (rolling, pro)         |
++--------------------------------------+
+| 0. Exit                              |
++--------------------------------------+
+"
+
+printf "Enter choice: "
+read CHOICE
+
+#############################
+# INSTALL PROOT (once)
+#############################
+
+if [ ! -f "$PROOT_BIN" ]; then
+    echo "[*] Installing PRoot..."
+    curl -Lo "$PROOT_BIN" \
+    "https://github.com/proot-me/proot/releases/download/v5.3.0/proot-v5.3.0-$(uname -m)-static"
+    chmod 755 "$PROOT_BIN"
+fi
+
+
+##############################
+#        ALPINE LINUX
+##############################
+
+if [ "$CHOICE" = "1" ]; then
+    OS_NAME="alpine"
+
+    if [ ! -d "$OS_DIR/alpine" ]; then
+        echo "[*] Downloading Alpine 3.18.3..."
+        mkdir -p "$OS_DIR/alpine"
+        curl -Lo /tmp/alpine.tar.gz \
+        "https://dl-cdn.alpinelinux.org/alpine/v3.18/releases/$(uname -m)/alpine-minirootfs-3.18.3-$(uname -m).tar.gz"
+        tar -xzf /tmp/alpine.tar.gz -C "$OS_DIR/alpine"
+        echo "nameserver 1.1.1.1" > "$OS_DIR/alpine/etc/resolv.conf"
+    fi
+
+    echo "[*] Booting Alpine..."
+    exec $PROOT_BIN --rootfs="$OS_DIR/alpine" --root-id \
+    --link2symlink --kill-on-exit \
+    --bind=/proc --bind=/dev --bind=/sys --bind=/tmp \
+    --cwd=/root /bin/ash
+fi
+
+
+##############################
+#        DEBIAN MINI
+##############################
+
+if [ "$CHOICE" = "2" ]; then
+    OS_NAME="debian"
+
+    if [ ! -d "$OS_DIR/debian" ]; then
+        echo "[*] Downloading Debian rootfs..."
+        mkdir -p "$OS_DIR/debian"
+        curl -Lo /tmp/debian.tar.gz \
+        "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-amd64/bookworm/rootfs.tar.xz"
+        tar -xJf /tmp/debian.tar.gz -C "$OS_DIR/debian"
+        echo "nameserver 1.1.1.1" > "$OS_DIR/debian/etc/resolv.conf"
+    fi
+
+    echo "[*] Booting Debian..."
+    exec $PROOT_BIN --rootfs="$OS_DIR/debian" --root-id \
+    --link2symlink --kill-on-exit \
+    --bind=/proc --bind=/dev --bind=/sys --bind=/tmp \
+    --cwd=/root /bin/bash
+fi
+
+
+##############################
+#        ARCH LINUX
+##############################
+
+if [ "$CHOICE" = "3" ]; then
+    OS_NAME="arch"
+
+    if [ ! -d "$OS_DIR/arch" ]; then
+        echo "[*] Downloading Arch rootfs..."
+        mkdir -p "$OS_DIR/arch"
+        curl -Lo /tmp/arch.tar.gz \
+        "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg-20240801.tar.xz"
+        tar -xJf /tmp/arch.tar.gz -C "$OS_DIR/arch"
+        echo "nameserver 1.1.1.1" > "$OS_DIR/arch/etc/resolv.conf"
+    fi
+
+    echo "[*] Booting Arch..."
+    exec $PROOT_BIN --rootfs="$OS_DIR/arch" --root-id \
+    --link2symlink --kill-on-exit \
+    --bind=/proc --bind=/dev --bind=/sys --bind=/tmp \
+    --cwd=/root /bin/bash
+fi
+
+
+##############################
+# EXIT
+##############################
+
+if [ "$CHOICE" = "0" ]; then
+    echo "Bye!"
+    exit 0
+fi
+
+echo "Invalid option."
+exit 1
