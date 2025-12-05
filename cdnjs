@@ -5,6 +5,7 @@ OS_DIR="$ROOT/os"
 PROOT_BIN="$ROOT/usr/local/bin/proot"
 
 mkdir -p "$OS_DIR"
+mkdir -p "$ROOT/usr/local/bin"
 
 clear
 echo "
@@ -23,29 +24,28 @@ printf "Enter choice: "
 read CHOICE
 
 #############################
-# INSTALL PROOT (once)
+# INSTALL PROOT
 #############################
 
 if [ ! -f "$PROOT_BIN" ]; then
     echo "[*] Installing PRoot..."
-    curl -Lo "$PROOT_BIN" \
+    curl -L -o "$PROOT_BIN" \
     "https://github.com/proot-me/proot/releases/download/v5.3.0/proot-v5.3.0-$(uname -m)-static"
     chmod 755 "$PROOT_BIN"
 fi
 
-
-##############################
+################################
 #        ALPINE LINUX
-##############################
+################################
 
 if [ "$CHOICE" = "1" ]; then
-    OS_NAME="alpine"
-
     if [ ! -d "$OS_DIR/alpine" ]; then
-        echo "[*] Downloading Alpine 3.18.3..."
+        echo "[*] Downloading Alpine 3.20.3..."
         mkdir -p "$OS_DIR/alpine"
-        curl -Lo /tmp/alpine.tar.gz \
-        "https://dl-cdn.alpinelinux.org/alpine/v3.18/releases/$(uname -m)/alpine-minirootfs-3.18.3-$(uname -m).tar.gz"
+
+        curl -L -o /tmp/alpine.tar.gz \
+        "https://dl-cdn.alpinelinux.org/alpine/v3.20/releases/$(uname -m)/alpine-minirootfs-3.20.3-$(uname -m).tar.gz"
+
         tar -xzf /tmp/alpine.tar.gz -C "$OS_DIR/alpine"
         echo "nameserver 1.1.1.1" > "$OS_DIR/alpine/etc/resolv.conf"
     fi
@@ -57,20 +57,19 @@ if [ "$CHOICE" = "1" ]; then
     --cwd=/root /bin/ash
 fi
 
-
-##############################
+################################
 #        DEBIAN MINI
-##############################
+################################
 
 if [ "$CHOICE" = "2" ]; then
-    OS_NAME="debian"
-
     if [ ! -d "$OS_DIR/debian" ]; then
-        echo "[*] Downloading Debian rootfs..."
+        echo "[*] Downloading Debian minimal rootfs..."
         mkdir -p "$OS_DIR/debian"
-        curl -Lo /tmp/debian.tar.gz \
-        "https://github.com/debuerreotype/docker-debian-artifacts/raw/dist-amd64/bookworm/rootfs.tar.xz"
-        tar -xJf /tmp/debian.tar.gz -C "$OS_DIR/debian"
+
+        curl -L -o /tmp/debian.tar.xz \
+        "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.tar.xz"
+
+        tar -xJf /tmp/debian.tar.xz -C "$OS_DIR/debian"
         echo "nameserver 1.1.1.1" > "$OS_DIR/debian/etc/resolv.conf"
     fi
 
@@ -81,20 +80,21 @@ if [ "$CHOICE" = "2" ]; then
     --cwd=/root /bin/bash
 fi
 
-
-##############################
+################################
 #        ARCH LINUX
-##############################
+################################
 
 if [ "$CHOICE" = "3" ]; then
-    OS_NAME="arch"
-
     if [ ! -d "$OS_DIR/arch" ]; then
-        echo "[*] Downloading Arch rootfs..."
+        echo "[*] Downloading Arch Linux bootstrap..."
         mkdir -p "$OS_DIR/arch"
-        curl -Lo /tmp/arch.tar.gz \
-        "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg-20240801.tar.xz"
-        tar -xJf /tmp/arch.tar.gz -C "$OS_DIR/arch"
+
+        curl -L -o /tmp/arch.tar.zst \
+        "https://archive.archlinux.org/iso/latest/archlinux-bootstrap-x86_64.tar.zst"
+
+        mkdir -p "$OS_DIR/arch"
+        tar --use-compress-program=unzstd -xvf /tmp/arch.tar.zst -C "$OS_DIR/arch" --strip-components=1
+
         echo "nameserver 1.1.1.1" > "$OS_DIR/arch/etc/resolv.conf"
     fi
 
@@ -104,7 +104,6 @@ if [ "$CHOICE" = "3" ]; then
     --bind=/proc --bind=/dev --bind=/sys --bind=/tmp \
     --cwd=/root /bin/bash
 fi
-
 
 ##############################
 # EXIT
